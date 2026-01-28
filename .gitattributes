@@ -1,0 +1,14 @@
+# Text files: always use LF in repo
+* text=auto eol=lf
+
+# Explicit text types
+*.py   text eol=lf
+*.md   text eol=lf
+*.toml text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+
+# Binary files
+*.png  binary
+*.jpg  binary
+*.jpeg binary
