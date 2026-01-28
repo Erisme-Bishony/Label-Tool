@@ -1,0 +1,13 @@
+pyproject.toml
+label_tool/canvas.py
+label_tool/config.py
+label_tool/io_utils.py
+label_tool/main.py
+label_tool/state.py
+label_tool/ui.py
+label_tool.egg-info/PKG-INFO
+label_tool.egg-info/SOURCES.txt
+label_tool.egg-info/dependency_links.txt
+label_tool.egg-info/entry_points.txt
+label_tool.egg-info/requires.txt
+label_tool.egg-info/top_level.txt
