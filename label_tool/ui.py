@@ -8,12 +8,12 @@ from PyQt5.QtCore import Qt
 from .canvas import ImageCanvas
 from .io_utils import load_yolo_labels, save_yolo_labels
 from .state import LabelState
-from .config import CLASSES
 
 
 class LabelTool(QWidget):
-    def __init__(self, img_dir, label_dir):
+    def __init__(self, img_dir, label_dir, config):
         super().__init__()
+        self.config = config
         self.setWindowTitle("Container Label Tool v6")
         self.resize(1600, 900)
 
@@ -36,8 +36,8 @@ class LabelTool(QWidget):
         self.idx = 0
 
         # 状态
-        self.state = LabelState()
-        self.canvas = ImageCanvas(self.state, self)
+        self.state = LabelState(config)
+        self.canvas = ImageCanvas(self.state, config, self)
 
         # ===== UI =====
         main_layout = QVBoxLayout(self)
@@ -131,7 +131,9 @@ class LabelTool(QWidget):
     # 信息显示
     # -----------------------------
     def update_info(self):
-        cls_name = CLASSES[self.state.current_class]
+        cls = self.state.current_class
+        cls_cfg = self.config.class_by_id.get(cls)
+        cls_name = cls_cfg["name"] if cls_cfg else str(cls)
 
         img_name = self.files[self.idx]
         rejected = os.path.exists(self.decision_path(img_name))
@@ -156,20 +158,18 @@ class LabelTool(QWidget):
     # 快捷键
     # -----------------------------
     def keyPressEvent(self, e):
-        if e.key() == Qt.Key_A:
-            self.prev_image()
-        elif e.key() == Qt.Key_D:
+        key = e.text().upper()
+
+        if key in self.config.class_by_key:
+            self.state.current_class = self.config.class_by_key[key]
+            self.update_info()
+            return
+
+        if e.key() == getattr(Qt, f"Key_{self.config.keys['next_image']}"):
             self.next_image()
-        elif e.key() == Qt.Key_1:
-            self.state.current_class = 0
-            self.update_info()
-        elif e.key() == Qt.Key_2:
-            self.state.current_class = 1
-            self.update_info()
-        elif e.key() == Qt.Key_3:
-            self.state.current_class = 2
-            self.update_info()
-        elif e.key() == Qt.Key_X:
+        elif e.key() == getattr(Qt, f"Key_{self.config.keys['prev_image']}"):
+            self.prev_image()
+        elif e.key() == getattr(Qt, f"Key_{self.config.keys['toggle_reject']}"):
             self.toggle_reject_current()
 
 

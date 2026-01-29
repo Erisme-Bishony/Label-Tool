@@ -2,8 +2,6 @@ from PyQt5.QtWidgets import QWidget
 from PyQt5.QtGui import QPainter, QPixmap, QPen, QColor, QBrush
 from PyQt5.QtCore import Qt, QRectF, QPointF
 
-from .config import CLASS_COLORS, CLASSES
-
 
 class ImageCanvas(QWidget):
     """
@@ -16,9 +14,10 @@ class ImageCanvas(QWidget):
     - 双击：Fit to window（重置视图）
     """
 
-    def __init__(self, state, parent=None):
+    def __init__(self, state, config, parent=None):
         super().__init__(parent)
         self.state = state
+        self.config = config
 
         # 图像
         self.orig_pixmap = None
@@ -131,24 +130,37 @@ class ImageCanvas(QWidget):
         )
         p.drawPixmap(self.offset, scaled)
 
-        # 画已有框
+        # -------- 画已有框 --------
         for i, (cls, x1, y1, x2, y2) in enumerate(self.boxes):
             sx1, sy1 = self.img_to_screen(x1, y1)
             sx2, sy2 = self.img_to_screen(x2, y2)
 
-            color = CLASS_COLORS.get(cls, (255, 255, 255))
+            # === 从 config 中读取类别信息 ===
+            cls_cfg = self.config.class_by_id.get(cls)
+            if cls_cfg is not None:
+                color = cls_cfg.get("color", (255, 255, 255))
+                name = cls_cfg.get("name", str(cls))
+            else:
+                color = (255, 255, 255)
+                name = str(cls)
+
             pen_w = 3
             pen = QPen(QColor(*color), pen_w)
             p.setPen(pen)
 
-            rect = QRectF(min(sx1, sx2), min(sy1, sy2), abs(sx2 - sx1), abs(sy2 - sy1))
+            rect = QRectF(
+                min(sx1, sx2),
+                min(sy1, sy2),
+                abs(sx2 - sx1),
+                abs(sy2 - sy1)
+            )
             p.drawRect(rect)
 
             # 框左上角画类别名
             p.setPen(QColor(240, 240, 240))
-            p.drawText(rect.topLeft() + QPointF(4, 16), CLASSES[cls])
+            p.drawText(rect.topLeft() + QPointF(4, 16), name)
 
-        # 画正在绘制的临时框
+        # -------- 画正在绘制的临时框 --------
         if self.drawing and self.start_img and self.temp_end_img:
             x1, y1 = self.start_img
             x2, y2 = self.temp_end_img
@@ -156,17 +168,28 @@ class ImageCanvas(QWidget):
             sx2, sy2 = self.img_to_screen(x2, y2)
 
             cls = self.state.current_class
-            color = CLASS_COLORS.get(cls, (255, 255, 255))
+            cls_cfg = self.config.class_by_id.get(cls)
+            if cls_cfg is not None:
+                color = cls_cfg.get("color", (255, 255, 255))
+            else:
+                color = (255, 255, 255)
+
             pen = QPen(QColor(*color), 2, Qt.DashLine)
             p.setPen(pen)
-            rect = QRectF(min(sx1, sx2), min(sy1, sy2), abs(sx2 - sx1), abs(sy2 - sy1))
+            rect = QRectF(
+                min(sx1, sx2),
+                min(sy1, sy2),
+                abs(sx2 - sx1),
+                abs(sy2 - sy1)
+            )
             p.drawRect(rect)
 
-        # HUD 信息
+        # -------- HUD 信息 --------
         p.setPen(QColor(230, 230, 230))
         p.drawText(20, 25, f"Zoom: {self.scale:.2f}x")
         p.drawText(20, 45, "Wheel: zoom | Right/Middle drag: pan | DoubleClick: fit")
         p.drawText(20, 65, "Left drag: draw box | Click: select | Del: delete")
+
 
     # -----------------------------
     # 交互：缩放 / 平移
@@ -254,6 +277,13 @@ class ImageCanvas(QWidget):
         if event.button() == Qt.LeftButton and self.drawing and self.start_img and self.temp_end_img:
             x1, y1 = self.start_img
             x2, y2 = self.temp_end_img
+
+            cls = self.state.current_class
+            cls_cfg = self.state.config.class_by_id[cls]
+
+            existing = [b for b in self.boxes if b[0] == cls]
+            if len(existing) >= cls_cfg.get("max_boxes", 1):
+                return  # 超出数量限制，不允许再画
 
             # 太小的框忽略
             if abs(x2 - x1) >= 3 and abs(y2 - y1) >= 3:
