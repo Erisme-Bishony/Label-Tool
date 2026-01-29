@@ -1,0 +1,27 @@
+# Label Tool Configuration
+
+classes:
+  - id: 0
+    name: letters
+    key: "1"
+    max_boxes: 4
+    color: [255, 80, 80]
+
+  - id: 1
+    name: numbers
+    key: "2"
+    max_boxes: 6
+    color: [80, 255, 80]
+
+  - id: 2
+    name: checkbit
+    key: "3"
+    max_boxes: 1
+    color: [80, 80, 255]
+
+
+keys:
+  next_image: D
+  prev_image: A
+  delete_current_class: Delete
+  toggle_reject: X
